@@ -157,6 +157,7 @@ useEffect(() => {
   }, []);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -653,21 +654,26 @@ function parseCSVLine(line) {
   }
 
   async function handleLogout() {
-    const currentToken = token;
+    if (signingOut) return;
+    setSigningOut(true);
+    setError("");
+    setNotice("");
+    try {
+      await logoutUser(token);
+    } catch (err) {
+      if (err.status !== 401) {
+        setError("Sign-out could not be confirmed. Please try signing out again.");
+        return;
+      }
+    } finally {
+      setSigningOut(false);
+    }
 
     setToken("");
     setUser(null);
     setApplications([]);
-    setError("");
-    setNotice("");
     localStorage.removeItem("authToken");
     localStorage.removeItem("authUser");
-
-    try {
-      await logoutUser(currentToken);
-    } catch {
-      setNotice("You have been signed out of this session.");
-    }
   }
 
   
@@ -940,8 +946,8 @@ function parseCSVLine(line) {
               <span>Personal workspace</span>
             </div>
           </div>
-          <button className="logout-button" onClick={handleLogout}>
-            Sign out
+          <button className="logout-button" onClick={handleLogout} disabled={signingOut}>
+            {signingOut ? "Signing out…" : "Sign out"}
           </button>
         </div>
       </aside>

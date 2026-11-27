@@ -31,7 +31,9 @@ export async function apiRequest(
         .find((value) => typeof value === "string") ||
       "Something went wrong. Please try again.";
 
-    throw new Error(message);
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
   }
 
   return data;
